@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, login
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 import json
@@ -688,9 +688,10 @@ def register(request):
     if request.method == 'POST':
         form = AgentRegistrationForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Account created successfully. Please log in.')
-            return redirect('login')
+            user = form.save()
+            login(request, user)
+            messages.success(request, f'Welcome, {user.username}! Your account is ready.')
+            return redirect('dashboard')
     else:
         form = AgentRegistrationForm()
     return render(request, 'registration/register.html', {'form': form})

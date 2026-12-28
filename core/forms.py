@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.password_validation import validate_password
 from .models import User, Entity, KnowledgeBase, Announcement
 
 class EntityForm(forms.ModelForm):
@@ -49,16 +49,33 @@ class AnnouncementForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'rows': 4, 'class': 'form-control rounded-4 px-4'}),
         }
 
-class AgentRegistrationForm(UserCreationForm):
+class AgentRegistrationForm(forms.ModelForm):
+    """Short sign-up: one password field (the page has a Show button instead of a confirm box)."""
     email = forms.EmailField(required=True)
+    password = forms.CharField(strip=False, widget=forms.PasswordInput)
 
     class Meta:
         model = User
-        fields = ('username', 'email', 'password1', 'password2')
+        fields = ('username', 'email')
+
+    def clean_username(self):
+        username = self.cleaned_data['username']
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError('That username is taken. Try another one.')
+        return username
+
+    def _post_clean(self):
+        super()._post_clean()  # fills self.instance, so the validators can compare with it
+        password = self.cleaned_data.get('password')
+        if password:
+            try:
+                validate_password(password, self.instance)
+            except forms.ValidationError as error:
+                self.add_error('password', error)
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.email = self.cleaned_data['email']
+        user.set_password(self.cleaned_data['password'])
         user.role = 'agent'
         if commit:
             user.save()
