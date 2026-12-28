@@ -17,6 +17,7 @@ from .models import Entity, ClientCorrection, KnowledgeBase, Announcement
 from .forms import EntityForm, KnowledgeBaseForm, AnnouncementForm, AgentRegistrationForm, OSSCUploadForm, AgencyUploadForm, TVETUploadForm
 from .utils import build_summary, build_status_update
 from .telegram import send_telegram_message
+from . import turnstile
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -672,7 +673,11 @@ def announcement_delete(request, pk):
 def register(request):
     if request.method == 'POST':
         form = AgentRegistrationForm(request.POST)
-        if form.is_valid():
+        human = turnstile.passed(request)
+        form.is_valid()
+        if not human:
+            form.add_error(None, turnstile.FAILED_MESSAGE)
+        if not form.errors:
             user = form.save()
             login(request, user)
             messages.success(request, f'Welcome, {user.username}! Your account is ready.')

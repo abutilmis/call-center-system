@@ -7,7 +7,7 @@
 <p class="lead">It takes less than a minute.</p>
 
 {% if form.errors %}
-    <p class="notice notice-error" role="alert">Please fix the highlighted fields.</p>
+    <p class="notice notice-error" role="alert">{{ form.non_field_errors|join:" "|default:"Please fix the highlighted fields." }}</p>
 {% endif %}
 
 <form method="post" action="{% url 'register' %}">
@@ -42,6 +42,10 @@
         <p class="hint" id="password-hint">At least 8 characters. Avoid common passwords, only numbers, or your username.</p>
         {% if form.password.errors %}<p class="error" id="password-error">{{ form.password.errors|join:" " }}</p>{% endif %}
     </div>
+
+    {% if turnstile_site_key %}
+        <div class="cf-turnstile captcha" data-sitekey="{{ turnstile_site_key }}" data-theme="light" data-size="flexible"></div>
+    {% endif %}
 
     <button type="submit" class="submit">Create account</button>
 </form>

@@ -82,6 +82,8 @@ input[aria-invalid="true"], input:user-invalid { border-color: var(--red); backg
 .notice-success { background: #ecfdf3; color: #05603a; }
 .notice-warning { background: #fffaeb; color: #93370d; }
 
+.captcha { min-height: 65px; margin-bottom: 0.75rem; }
+
 .submit {
     width: 100%;
     min-height: 3rem;

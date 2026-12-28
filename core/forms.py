@@ -1,5 +1,7 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
+from . import turnstile
 from .models import User, Entity, KnowledgeBase, Announcement
 
 class EntityForm(forms.ModelForm):
@@ -48,6 +50,19 @@ class AnnouncementForm(forms.ModelForm):
         widgets = {
             'description': forms.Textarea(attrs={'rows': 4, 'class': 'form-control rounded-4 px-4'}),
         }
+
+class LoginForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': 'The username or password is incorrect. Please try again.',
+    }
+
+    def clean(self):
+        # Checked first, so a bot never gets to test a password.
+        if not turnstile.passed(self.request):
+            raise forms.ValidationError(turnstile.FAILED_MESSAGE)
+        return super().clean()
+
 
 class AgentRegistrationForm(forms.ModelForm):
     """Short sign-up: one password field (the page has a Show button instead of a confirm box)."""
