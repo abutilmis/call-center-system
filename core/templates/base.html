@@ -4,6 +4,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') === 'dark' ? 'dark' : 'light');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Call Center Management System</title>
     <!-- Inter Font -->
@@ -126,13 +127,13 @@
         </div>
         
         <!-- Messages Placeholder for JS -->
-        <div id="django-messages" data-has-success="{% if messages %}{% for m in messages %}{% if m.tags == 'success' %}true{% endif %}{% endfor %}{% endif %}" style="display: none;"></div>
+        <div id="django-messages" data-celebrate="{% for m in messages %}{% if m.extra_tags == 'celebrate' %}true{% endif %}{% endfor %}" style="display: none;"></div>
 
         <!-- Messages -->
         <div class="container-fluid px-4 mt-4 page-fade-in">
             {% if messages %}
                 {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    <div class="alert alert-{{ message.level_tag }} alert-dismissible fade show" role="alert">
                         {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
@@ -203,9 +204,11 @@
         themeSwitch.addEventListener('change', function(e) {
             if (e.target.checked) {
                 body.classList.add('dark-mode');
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
                 localStorage.setItem('theme', 'dark');
             } else {
                 body.classList.remove('dark-mode');
+                document.documentElement.setAttribute('data-bs-theme', 'light');
                 localStorage.setItem('theme', 'light');
             }
         });
@@ -217,14 +220,14 @@
                     particleCount: 150,
                     spread: 70,
                     origin: { y: 0.6 },
-                    colors: ['#3170b5', '#60a5fa', '#ffffff']
+                    colors: ['#2870b0', '#88b0d8', '#f2b441']
                 });
             }
         }
 
         // Check for success messages to trigger confetti (Linter friendly)
         const messagesEl = document.getElementById('django-messages');
-        if (messagesEl && messagesEl.getAttribute('data-has-success') === 'true') {
+        if (messagesEl && messagesEl.getAttribute('data-celebrate').includes('true') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             setTimeout(triggerConfetti, 500);
         }
     </script>

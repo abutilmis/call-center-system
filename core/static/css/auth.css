@@ -106,3 +106,15 @@ a { color: var(--blue); font-weight: 700; }
     .auth-art { display: none; }
     .auth-main { padding: 1.5rem; }
 }
+
+.dark { color-scheme: dark; --blue: #88b0d8; --blue-dark: #b5d0ea; --ink: #eef4fb; --muted: #a3b4c9; --line: #5a6f8d; --red: #ff9b91; }
+.dark body { background: #0b1420; }
+.dark .auth-card { background: #132033; }
+.dark .auth-art { background: #1b2b43; }
+.dark input:not([type="hidden"]) { background: #0f1b2d; }
+.dark input[aria-invalid="true"], .dark .notice-error { background: #3a1c22; }
+.dark .notice { background: #1d3452; }
+.dark .notice-success { background: #12352a; color: #7ee2b8; }
+.dark .notice-warning { background: #3a2c12; color: #ffd58a; }
+.dark .logo { background: #fff; border-radius: 0.6rem; padding: 0.3rem 0.6rem; margin-left: 0; }
+.dark .submit { background: #2870b0; }

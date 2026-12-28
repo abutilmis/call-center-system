@@ -19,8 +19,14 @@
             </a>
         </div>
     </div>
+    <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Status">
+        {% for value, label in status_tabs %}
+        <a class="btn rounded-pill px-4 {% if q_status == value %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?status={{ value }}">{{ label }}{% if value == 'pending' %} ({{ pending_total }}){% endif %}</a>
+        {% endfor %}
+    </nav>
     <div class="glass-panel p-4 rounded-4 shadow-sm border-0 mb-4 page-fade-in">
         <form method="GET" action="{% url 'client_correction_list' %}" class="row g-3 align-items-end">
+            <input type="hidden" name="status" value="{{ q_status }}">
             <div class="col-md-3">
                 <label class="form-label text-muted small fw-bold">Correction Type</label>
                 <select name="type" class="form-select border-0 bg-light rounded-pill" onchange="this.form.submit()">
@@ -51,9 +57,11 @@
 
     <form id="bulkActionForm" method="POST" action="{% url 'client_correction_bulk' %}">
         {% csrf_token %}
+        <!-- Stops the Enter key from pressing the first Approve button -->
+        <button type="submit" disabled hidden></button>
         <div class="activity-card p-0 overflow-hidden">
             <div class="table-responsive">
-                <table class="table modern-table mb-0 px-4">
+                <table class="table modern-table corr-table mb-0">
                     <thead>
                         <tr>
                             {% if request.user.role == 'supervisor' %}
@@ -111,6 +119,10 @@
                                         <i class="ri-eye-line me-1"></i> View
                                     </a>
                                     
+                                    {% if req.status == 'pending' and request.user.role == 'supervisor' %}
+                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3" name="status" value="approved" formaction="{% url 'client_correction_approve' req.pk %}">Approve</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" name="status" value="rejected" formaction="{% url 'client_correction_approve' req.pk %}" onclick="return confirm('Reject request #{{ req.request_id }}?')">Reject</button>
+                                    {% endif %}
                                     {% if req.status == 'pending' %}
                                         {% if request.user.id == req.agent.id or request.user.role == 'supervisor' %}
                                         <a href="{% url 'client_correction_update' req.pk %}" class="btn btn-sm btn-outline-warning rounded-pill px-3" title="Edit"><i class="ri-edit-line"></i></a>
@@ -133,6 +145,13 @@
             </div>
         </div>
 
+        {% if corrections.paginator.num_pages > 1 %}
+        <nav class="d-flex justify-content-end align-items-center gap-3 mt-3" aria-label="Pages">
+            {% if corrections.has_previous %}<a class="btn btn-outline-primary btn-sm" href="?{{ page_params }}&page={{ corrections.previous_page_number }}">Previous</a>{% endif %}
+            <span class="text-muted">Page {{ corrections.number }} of {{ corrections.paginator.num_pages }}</span>
+            {% if corrections.has_next %}<a class="btn btn-outline-primary btn-sm" href="?{{ page_params }}&page={{ corrections.next_page_number }}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
         {% if request.user.role == 'supervisor' %}
         <!-- Bulk Action Bar -->
         <div id="bulkActionBar" class="glass-panel p-4 rounded-4 shadow-lg border-primary border-opacity-25 mt-4 d-none animate-slide-up">

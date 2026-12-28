@@ -83,6 +83,7 @@ def dashboard(request):
         'pending_corrections': ClientCorrection.objects.filter(status='pending').count(),
         'knowledge_count': KnowledgeBase.objects.count(),
         'announcements': Announcement.objects.order_by('-timestamp')[:5],
+        'waiting': ClientCorrection.objects.filter(status='pending').order_by('-created_at')[:5],
         'recent_entities': Entity.objects.order_by('-created_at')[:5],
     }
     return render(request, 'dashboard.html', context)
@@ -342,7 +343,12 @@ def client_correction_list(request):
     q_agent = request.GET.get('agent_id', '')
     q_date = request.GET.get('date', '')
     query = request.GET.get('q', '')
-    
+    # Supervisors start on what is waiting for them; a search looks everywhere.
+    default_status = 'pending' if request.user.role == 'supervisor' and not query else 'all'
+    q_status = request.GET.get('status', default_status)
+
+    if q_status in dict(ClientCorrection.STATUS_CHOICES):
+        corrections = corrections.filter(status=q_status)
     if q_type:
         corrections = corrections.filter(correction_type=q_type)
     if q_agent:
@@ -357,8 +363,17 @@ def client_correction_list(request):
     agents = User.objects.filter(client_corrections__isnull=False).distinct()
     correction_types = ClientCorrection.TYPE_CHOICES
     
+    page = Paginator(corrections, 20).get_page(request.GET.get('page'))
+    params = request.GET.copy()
+    params.pop('page', None)
+    params['status'] = q_status
+
     context = {
-        'corrections': corrections,
+        'corrections': page,
+        'q_status': q_status,
+        'page_params': params.urlencode(),
+        'status_tabs': [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('all', 'All')],
+        'pending_total': ClientCorrection.objects.filter(status='pending').count(),
         'query': query,
         'q_type': q_type,
         'q_agent': q_agent,
@@ -429,7 +444,7 @@ def client_correction_approve(request, pk):
             status_msg = build_status_update(correction)
             send_telegram_message(status_msg, reply_to_message_id=correction.telegram_message_id)
             
-            messages.success(request, f"Request {status}.")
+            messages.success(request, f"Request {status}.", extra_tags='celebrate' if status == 'approved' else '')
             return redirect('client_correction_list')
     return render(request, 'client_correction_approve.html', {'correction': correction})
 
@@ -454,7 +469,7 @@ def client_correction_bulk_action(request):
                 status_msg = build_status_update(correction)
                 send_telegram_message(status_msg, reply_to_message_id=correction.telegram_message_id)
             
-            messages.success(request, f"Successfully {action} {count} correction requests.")
+            messages.success(request, f"Successfully {action} {count} correction requests.", extra_tags='celebrate' if action == 'approved' and count else '')
         else:
             messages.error(request, "No requests selected or invalid action.")
             

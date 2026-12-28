@@ -5,8 +5,11 @@ from . import turnstile
 from .models import User, Entity, KnowledgeBase, Announcement
 
 class EntityForm(forms.ModelForm):
+    position = forms.CharField(label='Contact position', max_length=200, required=False)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.initial.setdefault('position', (self.instance.additional_info or {}).get('position', ''))
         for field in self.fields.values():
             if isinstance(field.widget, forms.Select):
                 field.widget.attrs.update({'class': 'form-select rounded-pill px-4'})
@@ -17,12 +20,19 @@ class EntityForm(forms.ModelForm):
         model = Entity
         fields = [
             'entity_type', 'name', 'phone', 'phone2', 'phone3', 'city', 'woreda', 'region',
-            'location', 'registration_id', 'tvet_type', 'labor_id', 'additional_info'
+            'location', 'registration_id', 'tvet_type', 'labor_id'
         ]
-        widgets = {
-            'additional_info': forms.Textarea(attrs={'rows': 3, 'class': 'form-control rounded-4 px-4'}),
-        }
 
+    def save(self, commit=True):
+        # Other keys already stored in additional_info are left as they are.
+        info = dict(self.instance.additional_info or {})
+        position = self.cleaned_data.get('position')
+        if position:
+            info['position'] = position
+        else:
+            info.pop('position', None)
+        self.instance.additional_info = info
+        return super().save(commit)
 
 
 class KnowledgeBaseForm(forms.ModelForm):

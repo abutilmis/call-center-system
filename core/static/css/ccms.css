@@ -1340,3 +1340,30 @@ body.dark-mode .quick-action-premium:hover {
 }
 
 
+/* ===== E-LMIS brand (logo blue) ===== */
+:root { --primary: #2870b0; --primary-hover: #1f5489; --primary-soft: rgba(40, 112, 176, 0.1); --primary-glow: rgba(40, 112, 176, 0.25); --focus-ring: rgba(40, 112, 176, 0.25); --sidebar-gradient: linear-gradient(135deg, #1f5489 0%, #132f4d 100%); }
+body.dark-mode { --primary: #4a93d1; --primary-hover: #6aaade; --primary-soft: rgba(136, 176, 216, 0.15); --bg-light: #0b1420; --card-bg: #132033; --card-border: #2a3b55; --text-main: #eef4fb; --text-muted: #a3b4c9; --sidebar-gradient: linear-gradient(180deg, #132033 0%, #0b1420 100%); --header-bg: rgba(11, 20, 32, 0.85); }
+.btn-primary { --bs-btn-bg: #2870b0; --bs-btn-border-color: #2870b0; --bs-btn-hover-bg: #1f5489; --bs-btn-hover-border-color: #1f5489; --bs-btn-active-bg: #1f5489; background: #2870b0; border-color: #2870b0; }
+.btn-outline-primary { --bs-btn-color: var(--primary); --bs-btn-border-color: var(--primary); --bs-btn-hover-bg: #2870b0; --bs-btn-active-bg: #2870b0; }
+
+/* ===== Dark mode: Bootstrap helpers that are fixed to light colours ===== */
+body.dark-mode { background-color: var(--bg-light); color: var(--text-main); }
+body.dark-mode .bg-white { background-color: var(--card-bg) !important; }
+body.dark-mode .bg-light { background-color: #1b2b43 !important; }
+body.dark-mode .text-dark, body.dark-mode .text-main { color: var(--text-main) !important; }
+body.dark-mode .text-muted, body.dark-mode .text-secondary { color: var(--text-muted) !important; }
+body.dark-mode .btn-light { --bs-btn-bg: #1b2b43; --bs-btn-color: #eef4fb; --bs-btn-border-color: #2a3b55; --bs-btn-hover-bg: #263a59; --bs-btn-hover-color: #ffffff; background: #1b2b43; color: #eef4fb; }
+body.dark-mode .activity-card, body.dark-mode .glass-panel, body.dark-mode .filter-panel, body.dark-mode .card, body.dark-mode .accordion-item, body.dark-mode .nav-pills-custom, body.dark-mode .search-input-group, body.dark-mode .list-group-item { background-color: var(--card-bg); border-color: var(--card-border); color: var(--text-main); }
+body.dark-mode .table, body.dark-mode .modern-table { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); }
+body.dark-mode .modern-table thead th, body.dark-mode .modern-table tbody tr, body.dark-mode .modern-table tbody td { background-color: var(--card-bg); color: var(--text-main); border-color: var(--card-border); }
+body.dark-mode .form-control, body.dark-mode .form-select, body.dark-mode .search-input-group input { background-color: #0f1b2d; border-color: #2a3b55; color: #eef4fb; }
+body.dark-mode .form-control::placeholder, body.dark-mode .search-input-group input::placeholder { color: #8296b0; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Corrections list: keep the decision buttons on screen */
+.corr-table th, .corr-table td { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+.corr-table th:last-child, .corr-table td:last-child { position: sticky; right: 0; z-index: 1; background-color: var(--card-bg) !important; box-shadow: -8px 0 12px -10px rgba(0, 0, 0, 0.35); }
+.search-input-group { min-width: 0; }
+.search-input-group input { min-width: 0; flex: 1 1 0; }
+.corr-table td:last-child > div { flex-wrap: wrap; width: 11rem; margin-left: auto; }

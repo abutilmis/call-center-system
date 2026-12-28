@@ -20,6 +20,29 @@
         </div>
     </div>
 
+    <form method="get" action="{% url 'client_correction_list' %}" class="mb-4">
+        <label class="form-label fw-bold" for="lookup">Find a client's corrections</label>
+        <div class="input-group input-group-lg">
+            <input type="search" class="form-control" id="lookup" name="q" placeholder="Phone number, Labor ID or name" required>
+            <button class="btn btn-primary" type="submit">Search</button>
+        </div>
+    </form>
+
+    <div class="activity-card mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="fw-800 mb-0">Waiting for approval ({{ pending_corrections }})</h5>
+            <a href="{% url 'client_correction_list' %}?status=pending">See all</a>
+        </div>
+        {% for req in waiting %}
+        <a class="d-flex justify-content-between gap-3 py-2 border-top text-decoration-none text-main" href="{% url 'client_correction_detail' req.pk %}">
+            <span><b>#{{ req.request_id }}</b> {{ req.client_name }}, {{ req.get_correction_type_display }}</span>
+            <span class="text-muted small">{{ req.created_at|timesince }} ago</span>
+        </a>
+        {% empty %}
+        <p class="text-muted mb-0">Nothing is waiting.</p>
+        {% endfor %}
+    </div>
+
     <!-- Quick Access Hub -->
     <div class="mb-5">
         <div class="d-flex align-items-center justify-content-between mb-4">

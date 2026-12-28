@@ -167,20 +167,14 @@
                         </div>
                     </div>
                 </div>
-            </div>
-            <hr class="my-4 opacity-25">
-
-            <!-- Additional info -->
-            <div class="row g-4 mb-5">
-                <div class="col-12">
-                    <div class="form-group mb-0">
-                        <label class="form-label fw-bold text-muted small ps-2">ADDITIONAL INFORMATION (JSON
-                            FORMAT)</label>
-                        {{ form.additional_info }}
-                        <small class="text-muted ps-2 mt-1 d-block">Optional technical data in JSON format.</small>
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-muted small ps-2" for="id_position">Contact Position</label>
+                        {{ form.position }}
                     </div>
                 </div>
             </div>
+            <hr class="my-4 opacity-25">
 
             <!-- Form Actions -->
             <div class="d-flex gap-3 justify-content-end border-top pt-4">
