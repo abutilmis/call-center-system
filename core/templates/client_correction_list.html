@@ -86,7 +86,7 @@
                                 </div>
                             </td>
                             {% endif %}
-                            <td class="{% if request.user.role != 'supervisor' %}ps-4{% endif %} fw-bold text-primary">#{{ forloop.counter }}</td>
+                            <td class="{% if request.user.role != 'supervisor' %}ps-4{% endif %} fw-bold text-primary">#{{ req.request_id }}</td>
                             <td>
                                 <i class="{% if req.correction_type == 'name' %}ri-user-settings-line text-primary{% elif req.correction_type == 'dob' %}ri-calendar-event-line text-info{% else %}ri-genderless-line text-warning{% endif %} me-2"></i>
                                 {{ req.get_correction_type_display }}

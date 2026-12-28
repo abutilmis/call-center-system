@@ -15,8 +15,8 @@
             </div>
         </div>
         <div class="text-md-end position-relative z-1 glass-panel p-3 border-0 bg-white-10" style="background: rgba(255,255,255,0.1);">
-            <div class="text-white opacity-75 small fw-bold text-uppercase letter-spacing-1">Activity Sync</div>
-            <div class="h4 fw-bold text-white mb-0">{{ user.last_login|date:"H:i" }} <span class="fs-6 fw-normal opacity-50">Today</span></div>
+            <div class="text-white opacity-75 small fw-bold text-uppercase letter-spacing-1">Last login</div>
+            <div class="h4 fw-bold text-white mb-0">{{ user.last_login|date:"M d, H:i" }} <span class="fs-6 fw-normal opacity-50">UTC</span></div>
         </div>
     </div>
 
@@ -110,7 +110,6 @@
             <div class="activity-card h-100 border-0 shadow-sm glass-panel">
                 <div class="d-flex align-items-center justify-content-between mb-4">
                     <h5 class="fw-800 mb-0"><i class="ri-history-line text-primary me-2"></i>Recent System Activity</h5>
-                    <button class="btn btn-sm btn-light rounded-pill px-3">View Full Log</button>
                 </div>
                 {% if recent_entities %}
                 <div class="table-responsive">

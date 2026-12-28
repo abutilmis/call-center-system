@@ -317,9 +317,12 @@
         'location': 'Location'
     };
 
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     const currentType = '{{ entity_type }}';
     const currentSort = '{{ sort }}';
-    const filterParamStr = '{{ filter_qs|safe }}';
+    const filterParamStr = '{{ filter_qs|escapejs }}';
 
     // Populate Filters
     const filterContainer = document.getElementById('filterContainer');
@@ -415,10 +418,10 @@
                     <a href="#" class="list-group-item list-group-item-action py-3 border-0 border-bottom hover-lift" data-id="${item.entity_id}">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <strong class="text-primary">${item.name}</strong><br>
-                                <small class="text-muted"><i class="ri-phone-line me-1"></i>${item.phone || 'N/A'}</small>
+                                <strong class="text-primary">${escapeHtml(item.name)}</strong><br>
+                                <small class="text-muted"><i class="ri-phone-line me-1"></i>${escapeHtml(item.phone || 'N/A')}</small>
                             </div>
-                            <span class="badge bg-light text-secondary rounded-pill">${item.city || 'N/A'}</span>
+                            <span class="badge bg-light text-secondary rounded-pill">${escapeHtml(item.city || 'N/A')}</span>
                         </div>
                     </a>
                 `).join('');

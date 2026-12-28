@@ -5,14 +5,16 @@ from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import get_user_model, login
 from django.views.decorators.csrf import csrf_exempt
+from django.urls import reverse
+from django.utils.crypto import constant_time_compare
+from urllib.parse import urlencode
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 import json
-import traceback
 import logging
+import os
 import pandas as pd
 from .models import Entity, ClientCorrection, KnowledgeBase, Announcement
 from .forms import EntityForm, KnowledgeBaseForm, AnnouncementForm, AgentRegistrationForm, OSSCUploadForm, AgencyUploadForm, TVETUploadForm
-from django.db import connection
 from .utils import build_summary, build_status_update
 from .telegram import send_telegram_message
 
@@ -31,6 +33,10 @@ def supervisor_required(view_func):
 @csrf_exempt
 def telegram_webhook(request):
     if request.method == 'POST':
+        secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
+        sent = request.headers.get('X-Telegram-Bot-Api-Secret-Token', '')
+        if not secret or not constant_time_compare(sent, secret):
+            return HttpResponse(status=403)
         try:
             data = json.loads(request.body)
             # Handle reaction updates
@@ -67,32 +73,6 @@ def telegram_webhook(request):
     return HttpResponse("This endpoint is for Telegram Webhooks.")
 
 @login_required
-def check_duplicate_request(request):
-    phone = request.GET.get('phone', '').strip()
-    labor_id = request.GET.get('labor_id', '').strip()
-    
-    query = Q()
-    if phone:
-        query |= Q(phone=phone)
-    if labor_id:
-        query |= Q(labor_id=labor_id)
-        
-    if not phone and not labor_id:
-        return JsonResponse({'exists': False})
-        
-    duplicate = ClientCorrection.objects.filter(query).filter(status__in=['pending', 'approved']).first()
-    
-    if duplicate:
-        return JsonResponse({
-            'exists': True,
-            'status': duplicate.status,
-            'client_name': duplicate.client_name,
-            'type': duplicate.get_correction_type_display(),
-            'date': duplicate.created_at.strftime('%Y-%m-%d')
-        })
-    return JsonResponse({'exists': False})
-
-@login_required
 def dashboard(request):
     context = {
         'total_entities': Entity.objects.count(),
@@ -106,8 +86,6 @@ def dashboard(request):
     }
     return render(request, 'dashboard.html', context)
 
-import traceback
-from django.http import HttpResponse
 
 @login_required
 def entity_list(request):
@@ -136,6 +114,7 @@ def entity_list(request):
 
         # Search
         if query:
+            matches_before_search = entities
             if entity_type == 'agency':
                 entities = entities.filter(
                     Q(name__icontains=query) | Q(phone__icontains=query) | Q(phone2__icontains=query)
@@ -152,6 +131,10 @@ def entity_list(request):
                 )
             else:
                 entities = entities.filter(name__icontains=query)
+
+            record_id = query.strip().lstrip('#')
+            if record_id.isascii() and record_id.isdigit() and len(record_id) < 10:
+                entities = entities | matches_before_search.filter(entity_id=int(record_id))
 
         # Sorting
         sort_map = {
@@ -207,7 +190,7 @@ def entity_list(request):
         except EmptyPage:
             entities_page = paginator.page(paginator.num_pages)
 
-        filter_qs = ''.join([f"&{k}={v}" for k, v in active_filters.items()])
+        filter_qs = f"&{urlencode(active_filters)}" if active_filters else ''
 
         return render(request, 'entity_list.html', {
             'entities': entities_page,
@@ -217,8 +200,9 @@ def entity_list(request):
             'active_filters': active_filters,
             'filter_qs': filter_qs,
         })
-    except Exception as e:
-        return HttpResponse(f"<pre>{traceback.format_exc()}</pre>")
+    except Exception:
+        logger.exception("entity_list failed")
+        return HttpResponse("Something went wrong. Please try again.", status=500)
 
 @login_required
 @supervisor_required
@@ -318,9 +302,9 @@ def entity_create(request):
     if request.method == 'POST':
         form = EntityForm(request.POST)
         if form.is_valid():
-            form.save()
+            entity = form.save()
             messages.success(request, "Entity created successfully.")
-            return redirect('entity_list')
+            return redirect(f"{reverse('entity_list')}?type={entity.entity_type}")
     else:
         form = EntityForm(initial={'entity_type': initial_type})
     return render(request, 'entity_form.html', {'form': form, 'title': f'Create {initial_type.title()}'})
@@ -333,7 +317,7 @@ def entity_update(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, "Entity updated successfully.")
-            return redirect('entity_list')
+            return redirect(f"{reverse('entity_list')}?type={entity.entity_type}")
     else:
         form = EntityForm(instance=entity)
     return render(request, 'entity_form.html', {'form': form, 'title': 'Update Entity'})
@@ -344,7 +328,7 @@ def entity_delete(request, pk):
     if request.method == 'POST':
         entity.delete()
         messages.success(request, "Entity deleted.")
-        return redirect('entity_list')
+        return redirect(f"{reverse('entity_list')}?type={entity.entity_type}")
     return render(request, 'entity_confirm_delete.html', {'entity': entity})
 
 # Client Correction Requests
@@ -566,6 +550,7 @@ def check_duplicate_request(request):
     if duplicate:
         return JsonResponse({
             'exists': True,
+            'request_id': duplicate.request_id,
             'status': duplicate.status,
             'client_name': duplicate.client_name,
             'type': duplicate.get_correction_type_display(),
@@ -696,35 +681,6 @@ def register(request):
         form = AgentRegistrationForm()
     return render(request, 'registration/register.html', {'form': form})
 
-# Temporary supervisor creation (remove after use)
-def create_supervisor(request):
-    username = "supervisor"
-    email = "supervisor@example.com"
-    password = "YourStrongPassword123"   # CHANGE THIS!
-    role = "supervisor"
-
-    if User.objects.filter(username=username).exists():
-        return HttpResponse(f"User '{username}' already exists.")
-    
-    user = User.objects.create_superuser(
-        username=username,
-        email=email,
-        password=password,
-    )
-    user.role = role
-    user.save()
-    return HttpResponse(f"Supervisor created!<br>Username: {username}<br>Password: {password}<br>Please log in and change your password.")
-def increase_lengths(request):
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("ALTER TABLE core_entity ALTER COLUMN name TYPE varchar(200);")
-            cursor.execute("ALTER TABLE core_entity ALTER COLUMN phone TYPE varchar(200);")
-            cursor.execute("ALTER TABLE core_entity ALTER COLUMN phone2 TYPE varchar(200);")
-            cursor.execute("ALTER TABLE core_entity ALTER COLUMN city TYPE varchar(200);")
-            cursor.execute("ALTER TABLE core_entity ALTER COLUMN woreda TYPE varchar(200);")
-        return HttpResponse("✅ All text fields increased to 200 characters.")
-    except Exception as e:
-        return HttpResponse(f"❌ Error: {e}")
 from .forms import OSSCUploadForm, TVETUploadForm
 import pandas as pd
 import logging
@@ -896,62 +852,3 @@ def upload_tvet(request):
         form = TVETUploadForm()
     return render(request, 'tvet_upload.html', {'form': form})
 
-def debug_entities_db(request):
-    from core.models import Entity
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-    import traceback
-    try:
-        entities = Entity.objects.all().order_by('entity_id')   # changed from 'id'
-        paginator = Paginator(entities, 20)
-        page = request.GET.get('page', 1)
-        entities_page = paginator.page(page)
-        return HttpResponse(f"Page {page}: {len(entities_page)} entities")
-    except Exception as e:
-        return HttpResponse(f"Error: {e}<br><pre>{traceback.format_exc()}</pre>")
-
-def test_paginated(request):
-    import traceback
-    try:
-        from core.models import Entity
-        from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-
-        entities = Entity.objects.filter(entity_type='agency').order_by('entity_id')   # changed from 'id'
-        paginator = Paginator(entities, 20)
-        page = request.GET.get('page', 1)
-        try:
-            page_obj = paginator.page(page)
-        except EmptyPage:
-            page_obj = paginator.page(paginator.num_pages)
-
-        html = f"<h1>Page {page_obj.number} of {paginator.num_pages}</h1><ul>"
-        for e in page_obj:
-            html += f"<li>{e.name} - {e.phone} - {e.city} - {e.woreda}</li>"
-        html += "</ul>"
-        return HttpResponse(html)
-    except Exception as e:
-        return HttpResponse(f"<pre>{traceback.format_exc()}</pre>")    
-def debug_entity_list(request):
-    import traceback
-    from django.http import HttpResponse
-    from django.core.paginator import Paginator
-    try:
-        entity_type = request.GET.get('type', 'agency')
-        query = request.GET.get('q', '')
-        sort = request.GET.get('sort', 'date_desc')
-
-        entities = Entity.objects.filter(entity_type=entity_type)
-        # Simplify: no search/sort for debug
-        paginator = Paginator(entities, 20)
-        page = request.GET.get('page', 1)
-        try:
-            page_obj = paginator.page(page)
-        except:
-            page_obj = paginator.page(1)
-
-        html = f"<h1>Debug: {entity_type} (Page {page_obj.number})</h1><ul>"
-        for e in page_obj:
-            html += f"<li>{e.name} - {e.phone}</li>"
-        html += "</ul>"
-        return HttpResponse(html)
-    except Exception as e:
-        return HttpResponse(f"<pre>{traceback.format_exc()}</pre>")        
