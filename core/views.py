@@ -6,6 +6,7 @@ from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import get_user_model, login
 from django.views.decorators.csrf import csrf_exempt
 from django.urls import reverse
+from django.utils.timesince import timesince
 from django.utils.crypto import constant_time_compare
 from urllib.parse import urlencode
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -75,6 +76,9 @@ def telegram_webhook(request):
 
 @login_required
 def dashboard(request):
+    waiting = list(ClientCorrection.objects.filter(status='pending').select_related('agent').order_by('-created_at')[:5])
+    for req in waiting:
+        req.age = timesince(req.created_at, depth=1)  # "5 hours", not "5 hours, 58 minutes"
     context = {
         'total_entities': Entity.objects.count(),
         'agencies_count': Entity.objects.filter(entity_type='agency').count(),
@@ -83,7 +87,7 @@ def dashboard(request):
         'pending_corrections': ClientCorrection.objects.filter(status='pending').count(),
         'knowledge_count': KnowledgeBase.objects.count(),
         'announcements': Announcement.objects.order_by('-timestamp')[:5],
-        'waiting': ClientCorrection.objects.filter(status='pending').order_by('-created_at')[:5],
+        'waiting': waiting,
         'recent_entities': Entity.objects.order_by('-created_at')[:5],
     }
     return render(request, 'dashboard.html', context)

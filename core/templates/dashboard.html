@@ -28,20 +28,28 @@
         </div>
     </form>
 
-    <div class="activity-card mb-5">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="fw-800 mb-0">Waiting for approval ({{ pending_corrections }})</h5>
-            <a href="{% url 'client_correction_list' %}?status=pending">See all</a>
-        </div>
+    <section class="activity-card waiting mb-5">
+        <header class="waiting-head">
+            <h5 class="fw-800 mb-0">Waiting for approval</h5>
+            <span class="waiting-count">{{ pending_corrections }}</span>
+            <a class="ms-auto" href="{% url 'client_correction_list' %}?status=pending">See all <i class="ri-arrow-right-line"></i></a>
+        </header>
         {% for req in waiting %}
-        <a class="d-flex justify-content-between gap-3 py-2 border-top text-decoration-none text-main" href="{% url 'client_correction_detail' req.pk %}">
-            <span><b>#{{ req.request_id }}</b> {{ req.client_name }}, {{ req.get_correction_type_display }}</span>
-            <span class="text-muted small">{{ req.created_at|timesince }} ago</span>
+        <a class="waiting-row" href="{% url 'client_correction_detail' req.pk %}">
+            <span class="waiting-icon waiting-{{ req.correction_type }}" aria-hidden="true">
+                <i class="{% if req.correction_type == 'name' %}ri-user-settings-line{% elif req.correction_type == 'dob' %}ri-calendar-event-line{% elif req.correction_type == 'sex' %}ri-genderless-line{% else %}ri-lock-unlock-line{% endif %}"></i>
+            </span>
+            <span class="waiting-text">
+                <strong>{{ req.client_name|default:"Unnamed client" }}</strong>
+                <small>#{{ req.request_id }} · {{ req.get_correction_type_display }} · by {{ req.agent.username }}</small>
+            </span>
+            <span class="waiting-time">{{ req.age }} ago</span>
+            <i class="ri-arrow-right-s-line waiting-go" aria-hidden="true"></i>
         </a>
         {% empty %}
-        <p class="text-muted mb-0">Nothing is waiting.</p>
+        <p class="waiting-empty"><i class="ri-checkbox-circle-line"></i> All caught up. Nothing is waiting.</p>
         {% endfor %}
-    </div>
+    </section>
 
     <!-- Quick Access Hub -->
     <div class="mb-5">

@@ -1367,3 +1367,22 @@ body.dark-mode .form-control::placeholder, body.dark-mode .search-input-group in
 .search-input-group { min-width: 0; }
 .search-input-group input { min-width: 0; flex: 1 1 0; }
 .corr-table td:last-child > div { flex-wrap: wrap; width: 11rem; margin-left: auto; }
+
+/* Dashboard: waiting for approval */
+.waiting-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+.waiting-head a { font-weight: 600; font-size: 0.9rem; text-decoration: none; color: var(--primary); }
+.waiting-count { min-width: 1.75rem; padding: 0.1rem 0.55rem; border-radius: 1rem; background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: 0.85rem; text-align: center; }
+.waiting-row { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem; margin-top: 0.5rem; border: 1px solid var(--card-border); border-radius: 0.9rem; color: var(--text-main); text-decoration: none; transition: border-color .2s, background-color .2s, transform .2s; }
+.waiting-row:hover, .waiting-row:focus-visible { border-color: var(--primary); background: var(--primary-soft); color: var(--text-main); transform: translateX(3px); }
+.waiting-icon { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; background: var(--primary-soft); color: var(--primary); font-size: 1.25rem; }
+.waiting-dob { background: rgba(14, 165, 164, 0.14); color: #0f8b8a; }
+.waiting-sex { background: rgba(139, 92, 246, 0.14); color: #7c5cd6; }
+.waiting-too_many_attempt { background: rgba(217, 139, 11, 0.16); color: #b7740a; }
+.waiting-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.waiting-text strong, .waiting-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.waiting-text small { color: var(--text-muted); }
+.waiting-time { flex: none; padding: 0.2rem 0.65rem; border-radius: 1rem; background: rgba(217, 139, 11, 0.14); color: #92600a; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+body.dark-mode .waiting-time { color: #ffd58a; }
+.waiting-go { flex: none; color: var(--text-muted); font-size: 1.25rem; }
+.waiting-empty { margin: 0; padding: 1.25rem; text-align: center; color: var(--text-muted); }
+@media (max-width: 30rem) { .waiting-go { display: none; } .waiting-time { font-size: 0.7rem; } }
