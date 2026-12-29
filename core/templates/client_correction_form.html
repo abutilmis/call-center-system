@@ -248,6 +248,7 @@
         document.getElementById('oldData').value = JSON.stringify(oldData);
         document.getElementById('newData').value = JSON.stringify(newData);
         
+        window.showSkeleton(form.action);
         form.submit();
     });
 

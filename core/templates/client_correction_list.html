@@ -29,7 +29,7 @@
             <input type="hidden" name="status" value="{{ q_status }}">
             <div class="col-md-3">
                 <label class="form-label text-muted small fw-bold">Correction Type</label>
-                <select name="type" class="form-select border-0 bg-light rounded-pill" onchange="this.form.submit()">
+                <select name="type" class="form-select border-0 bg-light rounded-pill" onchange="this.form.requestSubmit()">
                     <option value="">All Types</option>
                     {% for val, label in correction_types %}
                     <option value="{{ val }}" {% if q_type == val %}selected{% endif %}>{{ label }}</option>
@@ -38,7 +38,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label text-muted small fw-bold">Submitted By</label>
-                <select name="agent_id" class="form-select border-0 bg-light rounded-pill" onchange="this.form.submit()">
+                <select name="agent_id" class="form-select border-0 bg-light rounded-pill" onchange="this.form.requestSubmit()">
                     <option value="">All Agents</option>
                     {% for agent in agents %}
                     <option value="{{ agent.id }}" {% if q_agent == agent.id|stringformat:"s" %}selected{% endif %}>{{ agent.username }}</option>
@@ -47,7 +47,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label text-muted small fw-bold">Date</label>
-                <input type="date" name="date" class="form-control border-0 bg-light rounded-pill" value="{{ q_date }}" onchange="this.form.submit()">
+                <input type="date" name="date" class="form-control border-0 bg-light rounded-pill" value="{{ q_date }}" onchange="this.form.requestSubmit()">
             </div>
             <div class="col-md-3 d-flex gap-2">
                 <a href="{% url 'client_correction_list' %}" class="btn btn-light rounded-pill px-4 flex-grow-1">Reset</a>

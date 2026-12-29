@@ -58,7 +58,7 @@
         <!-- Sorting -->
         <div class="col-lg-2 col-md-4">
             <label class="form-label small fw-bold text-muted ps-2">Sort By</label>
-            <select class="form-select rounded-pill border-0 shadow-sm" onchange="window.location.href=this.value">
+            <select class="form-select rounded-pill border-0 shadow-sm" onchange="window.showSkeleton(this.value); window.location.href=this.value">
                 <option value="?type={{ entity_type }}&q={{ query }}{{ filter_qs }}&sort=name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Name (A-Z)</option>
                 <option value="?type={{ entity_type }}&q={{ query }}{{ filter_qs }}&sort=name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name (Z-A)</option>
                 <option value="?type={{ entity_type }}&q={{ query }}{{ filter_qs }}&sort=date_desc" {% if sort == 'date_desc' %}selected{% endif %}>Newest First</option>
@@ -71,9 +71,6 @@
             <div class="search-input-group">
                 <i class="ri-search-line text-muted fs-5"></i>
                 <input type="text" id="searchInput" placeholder="Search by name or ID..." autocomplete="off" value="{{ query }}">
-                <div id="searchSpinner" class="spinner-border spinner-border-sm text-primary me-2" role="status" style="display: none;">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
                 <i id="clearSearchBtn" class="ri-close-circle-fill text-muted fs-5 me-2" style="cursor: pointer; display: none;" title="Clear Search"></i>
                 <button class="btn-search" id="searchBtn">Find</button>
             </div>
@@ -354,6 +351,7 @@
             filterContainer.appendChild(colDiv);
 
             // Fetch distinct options via AJAX
+            select.classList.add('sk-select');
             fetch(`?type=${currentType}&action=get_filters&column=${col}`, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
@@ -369,7 +367,8 @@
                         }
                         select.appendChild(opt);
                     });
-                });
+                })
+                .finally(() => select.classList.remove('sk-select'));
         });
     }
 
@@ -393,6 +392,7 @@
         clearSearchBtn.addEventListener('click', function () {
             searchInput.value = '';
             toggleClearBtn();
+            window.showSkeleton(location.pathname);
             window.location.href = `?type=${currentType}&q=&sort=${currentSort}${filterParamStr}`;
         });
     }
@@ -402,15 +402,14 @@
             resultsDiv.style.display = 'none';
             return;
         }
-        const spinner = document.getElementById('searchSpinner');
-        if (spinner) spinner.style.display = 'inline-block';
+        resultsDiv.innerHTML = '<div class="list-group-item py-3" role="status" aria-label="Searching"><span class="sk mb-2 w-50"></span><span class="sk w-25"></span></div>'.repeat(3);
+        resultsDiv.style.display = 'block';
 
         fetch(`?type=${currentType}&q=${encodeURIComponent(query)}&sort=${currentSort}${filterParamStr}`, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
             .then(response => response.json())
             .then(data => {
-                if (spinner) spinner.style.display = 'none';
                 let html = '';
                 if (data.results && data.results.length) {
                     html += `<div class="p-2 text-muted small bg-light border-bottom text-center">Found ${data.results.length} matches</div>`;
@@ -433,13 +432,15 @@
                             const name = el.querySelector('strong').innerText;
                             searchInput.value = name;
                             resultsDiv.style.display = 'none';
+                            window.showSkeleton(location.pathname);
                             window.location.href = `?type=${currentType}&q=${encodeURIComponent(name)}&sort=${currentSort}${filterParamStr}`;
                         });
                     });
                 } else {
                     resultsDiv.style.display = 'none';
                 }
-            });
+            })
+            .catch(() => { resultsDiv.style.display = 'none'; });
     }
 
     searchInput.addEventListener('input', function () {
@@ -453,6 +454,7 @@
 
     document.getElementById('searchBtn').addEventListener('click', function () {
         const query = searchInput.value;
+        window.showSkeleton(location.pathname);
         window.location.href = `?type=${currentType}&q=${encodeURIComponent(query)}&sort=${currentSort}${filterParamStr}`;
     });
 

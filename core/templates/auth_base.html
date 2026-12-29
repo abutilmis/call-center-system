@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Sign in{% endblock %} · E-LMIS Call Center</title>
     <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <link rel="stylesheet" href="{% static 'css/skeleton.css' %}">
     {% if turnstile_site_key %}
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     {% endif %}
@@ -27,5 +28,6 @@
         </section>
     </main>
     <script src="{% static 'js/auth.js' %}" defer></script>
+    <script src="{% static 'js/skeleton.js' %}" defer></script>
 </body>
 </html>
