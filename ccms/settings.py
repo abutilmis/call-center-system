@@ -68,6 +68,9 @@ DATABASES = {
     )
 }
 
+# The database can drop idle connections, so test a reused one before using it
+DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+
 # Neon/PostgreSQL SSL options
 DATABASES['default']['OPTIONS'] = {
     'sslmode': os.environ.get('DB_SSLMODE', 'require'),
@@ -111,4 +114,13 @@ if not DEBUG:
 else:
     SECURE_SSL_REDIRECT = False
     SESSION_COOKIE_SECURE = False
-    CSRF_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+
+
+# Print the cause of server errors to the host's logs, also when DEBUG is off
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False}},
+}
