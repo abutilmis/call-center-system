@@ -1446,18 +1446,22 @@ a.dash-card:hover { color: var(--text-main); }
 .dash-item { display: block; padding: 0.8rem 0; border-top: 1px solid var(--card-border); color: var(--text-main); text-decoration: none; overflow-wrap: anywhere; }
 .dash-item strong, .dash-item small { display: block; }
 .dash-progress { display: none; }
-@keyframes dash-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-@keyframes dash-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes dash-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @supports (animation-timeline: view()) {
-    .dash-reveal { animation: dash-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 200px; }
-    .dash-bar { animation: dash-grow .9s ease-out both; }
     .dash-progress { display: block; position: fixed; inset: 0 0 auto; height: 3px; z-index: 2000; background: #f2b441; transform-origin: left; animation: dash-progress linear both; animation-timeline: scroll(root); }
 }
 @media (max-width: 62rem) { .dash-split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 36rem) { .dash-hero { padding: 2rem 1.25rem 5rem; } .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: -6.5rem 0.5rem 0; } .dash-stats .dash-card { padding: 1rem; } .dash-search button { flex: 1; } .dash-art { display: none; } }
-@media (prefers-reduced-motion: reduce) { .dash-reveal, .dash-bar, .dash .animate-float { animation: none; } .dash-progress { display: none; } .dash-lift { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dash .animate-float { animation: none; } .dash-progress { display: none; } .dash-lift { transition: none; } }
 /* The header stays in reach while the dashboard scrolls */
 @media (min-width: 769px) { .main-content:has(.dash) .content-header { position: sticky; top: 0; z-index: 900; } }
 /* The menu button was white on the light header, so phones couldn't see it */
 .content-header .mobile-menu-btn { color: var(--text-main); }
+
+/* Content appears as it is scrolled to. The script adds these classes, so without it everything simply shows. */
+.dash .dash-wait { opacity: 0; translate: 0 36px; }
+.dash .dash-in { transition: opacity .7s ease, translate .7s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--delay, 0ms); }
+.dash .dash-bar, .dash .dash-meter div { transition: scale .9s cubic-bezier(.2, .7, .2, 1) .25s; }
+.dash .dash-meter div { transform-origin: left; }
+.dash .dash-wait .dash-bar { scale: 1 0; }
+.dash .dash-wait .dash-meter div { scale: 0 1; }

@@ -36,7 +36,7 @@
         <a class="dash-card dash-lift" href="{% url 'client_correction_list' %}?status=pending"><span>Waiting for approval</span><strong class="animate-number">{{ pending_corrections }}</strong><small>Correction requests</small></a>
     </section>
 
-    <section class="dash-section dash-reveal" id="approvals">
+    <section class="dash-section" id="approvals">
         <div class="dash-head">
             <div>
                 <h2>Waiting for approval <span class="waiting-count">{{ pending_corrections }}</span></h2>
@@ -71,7 +71,7 @@
         </div>
     </section>
 
-    <section class="dash-section dash-reveal">
+    <section class="dash-section">
         <div class="dash-head">
             <div>
                 <h2>Last 7 days</h2>
@@ -99,7 +99,7 @@
         </div>
     </section>
 
-    <section class="dash-section dash-reveal">
+    <section class="dash-section">
         <div class="dash-head"><h2>Quick actions</h2></div>
         <div class="dash-quick">
             <a class="dash-card dash-lift" href="{% url 'client_correction_create' %}"><i class="ri-edit-2-line" aria-hidden="true"></i><strong>New correction</strong><small>Fix a client's name, birth date or sex.</small></a>
@@ -109,7 +109,7 @@
         </div>
     </section>
 
-    <section class="dash-columns dash-reveal">
+    <section class="dash-columns">
         <div class="dash-card">
             <h2>Announcements</h2>
             {% for ann in announcements|slice:":3" %}
@@ -134,17 +134,42 @@
 
 {% block extra_js %}
 <script>
-    // Count the summary numbers up from zero; the real value is already in the page.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.querySelectorAll('.animate-number').forEach((counter) => {
+    // Each part of the page fades and rises in the first time it is scrolled to.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+        const countUp = (counter) => {
             const target = parseInt(counter.textContent, 10);
-            const start = performance.now();
+            let start;
+            counter.textContent = 0;
             const step = (now) => {
-                const progress = Math.min(Math.max(now - start, 0) / 1500, 1);
+                start ??= now;
+                const progress = Math.min((now - start) / 1500, 1);
                 counter.textContent = Math.round(progress * target);
                 if (progress < 1) requestAnimationFrame(step);
             };
             requestAnimationFrame(step);
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.filter((entry) => entry.isIntersecting).forEach(({ target }, index) => {
+                observer.unobserve(target);
+                // Items arriving together follow one another.
+                const delay = index * 90;
+                target.style.setProperty('--delay', `${delay}ms`);
+                target.classList.add('dash-in');
+                target.classList.remove('dash-wait');
+                const counter = target.querySelector('.animate-number');
+                if (counter) countUp(counter);
+                // Afterwards hand hover effects back to their usual timing.
+                setTimeout(() => target.classList.remove('dash-in'), delay + 1200);
+            });
+        }, { rootMargin: '0px 0px -40px 0px' });
+
+        document.querySelectorAll(
+            '.dash-hero-text > *, .dash-art, .dash-stats > *, .dash-head, .dash-request, ' +
+            '.dash-list > .waiting-empty, .dash-split > *, .dash-quick > *, .dash-columns > *'
+        ).forEach((element) => {
+            element.classList.add('dash-wait');
+            observer.observe(element);
         });
     }
 </script>
