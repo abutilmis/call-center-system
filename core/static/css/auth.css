@@ -30,13 +30,13 @@ body {
     justify-content: center;
     align-items: center;
     padding: 2.5rem;
-    background: #eaf2fb;
+    background: #3170b5;
     text-align: center;
-    color: var(--muted);
+    color: #fff;
 }
 .auth-art img { width: 100%; max-width: 22rem; height: auto; }
 .auth-art p { margin: 0.25rem 0; }
-.art-title { font-size: 1.25rem; font-weight: 700; color: var(--blue-dark); }
+.art-title { font-size: 1.25rem; font-weight: 700; color: #fff; }
 
 .auth-main { padding: 2.5rem; }
 .logo { display: block; height: 3.25rem; width: auto; max-width: 100%; object-fit: contain; margin: 0 0 1.5rem -0.5rem; }
@@ -110,7 +110,7 @@ a { color: var(--blue); font-weight: 700; }
 .dark { color-scheme: dark; --blue: #88b0d8; --blue-dark: #b5d0ea; --ink: #eef4fb; --muted: #a3b4c9; --line: #5a6f8d; --red: #ff9b91; }
 .dark body { background: #0b1420; }
 .dark .auth-card { background: #132033; }
-.dark .auth-art { background: #1b2b43; }
+.dark .auth-art { background: #265a92; }
 .dark input:not([type="hidden"]) { background: #0f1b2d; }
 .dark input[aria-invalid="true"], .dark .notice-error { background: #3a1c22; }
 .dark .notice { background: #1d3452; }
