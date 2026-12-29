@@ -1,3 +1,6 @@
+from collections import Counter
+from datetime import timedelta
+from django.utils import timezone
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -76,10 +79,24 @@ def telegram_webhook(request):
 
 @login_required
 def dashboard(request):
-    waiting = list(ClientCorrection.objects.filter(status='pending').select_related('agent').order_by('-created_at')[:5])
+    waiting = list(ClientCorrection.objects.filter(status='pending').select_related('agent').order_by('created_at')[:5])
     for req in waiting:
         req.age = timesince(req.created_at, depth=1)  # "5 hours", not "5 hours, 58 minutes"
+    # Requests from the last 7 days, today included, for the dashboard chart
+    today = timezone.localdate()
+    dates = [today - timedelta(days=back) for back in range(6, -1, -1)]
+    week = [(timezone.localdate(created), kind) for created, kind in ClientCorrection.objects.filter(
+        created_at__date__gte=dates[0]).values_list('created_at', 'correction_type')]
+    per_day = Counter(day for day, _ in week)
+    per_type = Counter(kind for _, kind in week)
+    busiest = max(per_day.values(), default=1)
+    common = max(per_type.values(), default=1)
     context = {
+        'week_total': len(week),
+        'week_days': [{'date': day, 'count': per_day[day], 'percent': round(per_day[day] * 100 / busiest)} for day in dates],
+        'week_types': [{'label': label, 'count': per_type[key], 'percent': round(per_type[key] * 100 / common)}
+                       for key, label in ClientCorrection.TYPE_CHOICES],
+        'articles': KnowledgeBase.objects.order_by('-created_at')[:3],
         'total_entities': Entity.objects.count(),
         'agencies_count': Entity.objects.filter(entity_type='agency').count(),
         'tvet_count': Entity.objects.filter(entity_type='tvet').count(),
@@ -449,7 +466,8 @@ def client_correction_approve(request, pk):
             send_telegram_message(status_msg, reply_to_message_id=correction.telegram_message_id)
             
             messages.success(request, f"Request {status}.", extra_tags='celebrate' if status == 'approved' else '')
-            return redirect('client_correction_list')
+            # Decisions made on the dashboard return there
+            return redirect('dashboard' if request.POST.get('next') == 'dashboard' else 'client_correction_list')
     return render(request, 'client_correction_approve.html', {'correction': correction})
 
 @login_required

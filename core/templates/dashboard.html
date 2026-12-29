@@ -2,255 +2,150 @@
 {% load static %}
 
 {% block content %}
-<div class="dashboard-wrapper page-fade-in">
-    <!-- Welcome Section -->
-    <div class="welcome-panel-premium mb-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
-        <div class="d-flex align-items-center gap-4 position-relative z-1">
-            <div class="avatar-circle bg-white text-primary d-flex align-items-center justify-content-center fw-800 fs-2 animate-float" style="width: 80px; height: 80px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
-                {{ user.username|slice:":1"|upper }}
-            </div>
-            <div>
-                <h1 class="mb-1 fw-800 text-white">Welcome back, {{ user.username }}!</h1>
-                <p class="text-white opacity-75 mb-0 fs-5">You have <span class="fw-bold">{{ total_entities }}</span> active entities under management.</p>
-            </div>
-        </div>
-        <div class="text-md-end position-relative z-1 glass-panel p-3 border-0 bg-white-10" style="background: rgba(255,255,255,0.1);">
-            <div class="text-white opacity-75 small fw-bold text-uppercase letter-spacing-1">Last login</div>
-            <div class="h4 fw-bold text-white mb-0">{{ user.last_login|date:"M d, H:i" }} <span class="fs-6 fw-normal opacity-50">UTC</span></div>
-        </div>
-    </div>
+<div class="dash">
+    <div class="dash-progress" aria-hidden="true"></div>
 
-    <form method="get" action="{% url 'client_correction_list' %}" class="mb-4">
-        <label class="form-label fw-bold" for="lookup">Find a client's corrections</label>
-        <div class="input-group input-group-lg">
-            <input type="search" class="form-control" id="lookup" name="q" placeholder="Phone number, Labor ID or name" required>
-            <button class="btn btn-primary" type="submit">Search</button>
+    <section class="dash-hero">
+        <div class="dash-hero-text">
+            <p class="dash-date">{% now "l, j F" %}</p>
+            <h1>Welcome back, {{ user.username }}</h1>
+            <p class="dash-lead">
+                {% if pending_corrections == 0 %}Every correction has been reviewed.
+                {% else %}{{ pending_corrections }} correction{{ pending_corrections|pluralize }} {{ pending_corrections|pluralize:"is,are" }} waiting for {% if user.role == 'supervisor' %}your approval{% else %}a supervisor{% endif %}.{% endif %}
+            </p>
+            <form method="get" action="{% url 'client_correction_list' %}" class="dash-search" role="search">
+                <label class="visually-hidden" for="lookup">Find a client's corrections</label>
+                <input type="search" id="lookup" name="q" placeholder="Phone number, Labor ID or name" required>
+                <button type="submit">Search</button>
+            </form>
+            <div class="dash-actions">
+                <a class="dash-btn-light" href="#approvals">{% if user.role == 'supervisor' %}Review approvals{% else %}See waiting requests{% endif %}</a>
+                <a class="dash-btn-outline" href="{% url 'client_correction_create' %}">New correction</a>
+            </div>
+            {% if user.last_login %}<p class="dash-small">Last login {{ user.last_login|date:"M d, H:i" }} UTC</p>{% endif %}
         </div>
-    </form>
-
-    <section class="activity-card waiting mb-5">
-        <header class="waiting-head">
-            <h5 class="fw-800 mb-0">Waiting for approval</h5>
-            <span class="waiting-count">{{ pending_corrections }}</span>
-            <a class="ms-auto" href="{% url 'client_correction_list' %}?status=pending">See all <i class="ri-arrow-right-line"></i></a>
-        </header>
-        {% for req in waiting %}
-        <a class="waiting-row" href="{% url 'client_correction_detail' req.pk %}">
-            <span class="waiting-icon waiting-{{ req.correction_type }}" aria-hidden="true">
-                <i class="{% if req.correction_type == 'name' %}ri-user-settings-line{% elif req.correction_type == 'dob' %}ri-calendar-event-line{% elif req.correction_type == 'sex' %}ri-genderless-line{% else %}ri-lock-unlock-line{% endif %}"></i>
-            </span>
-            <span class="waiting-text">
-                <strong>{{ req.client_name|default:"Unnamed client" }}</strong>
-                <small>#{{ req.request_id }} · {{ req.get_correction_type_display }} · by {{ req.agent.username }}</small>
-            </span>
-            <span class="waiting-time">{{ req.age }} ago</span>
-            <i class="ri-arrow-right-s-line waiting-go" aria-hidden="true"></i>
-        </a>
-        {% empty %}
-        <p class="waiting-empty"><i class="ri-checkbox-circle-line"></i> All caught up. Nothing is waiting.</p>
-        {% endfor %}
+        <div class="dash-art">
+            <img class="animate-float" src="{% static 'images/home-page.png' %}" alt="" width="450" height="450">
+        </div>
     </section>
 
-    <!-- Quick Access Hub -->
-    <div class="mb-5">
-        <div class="d-flex align-items-center justify-content-between mb-4">
-            <h5 class="fw-800 mb-0"><i class="ri-flashlight-fill text-primary me-2"></i>Quick Operations</h5>
-            <span class="badge bg-primary-soft text-primary px-3 py-2 rounded-pill">System Ready</span>
-        </div>
-        <div class="row g-4">
-            <div class="col-6 col-md-3">
-                <a href="{% url 'entity_create' %}?type=agency" class="quick-action-premium">
-                    <div class="icon-box bg-primary shadow-sm"><i class="ri-add-circle-fill"></i></div>
-                    <span>Add Agency</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{% url 'client_correction_create' %}" class="quick-action-premium">
-                    <div class="icon-box bg-warning shadow-sm"><i class="ri-edit-2-fill"></i></div>
-                    <span>Correction</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{% url 'knowledge_list' %}" class="quick-action-premium">
-                    <div class="icon-box bg-success shadow-sm"><i class="ri-book-3-fill"></i></div>
-                    <span>Knowledge</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-3">
-                <a href="{% url 'announcement_list' %}" class="quick-action-premium">
-                    <div class="icon-box bg-info shadow-sm"><i class="ri-notification-badge-fill"></i></div>
-                    <span>Updates</span>
-                </a>
-            </div>
-        </div>
-    </div>
+    <section class="dash-stats" aria-label="Overview">
+        <a class="dash-card dash-lift" href="{% url 'entity_list' %}?type=agency"><span>Agencies</span><strong class="animate-number">{{ agencies_count }}</strong><small>Verified partners</small></a>
+        <a class="dash-card dash-lift" href="{% url 'entity_list' %}?type=tvet"><span>TVETs</span><strong class="animate-number">{{ tvet_count }}</strong><small>Training centers</small></a>
+        <a class="dash-card dash-lift" href="{% url 'entity_list' %}?type=ossc"><span>OSSCs</span><strong class="animate-number">{{ ossc_count }}</strong><small>Service support centers</small></a>
+        <a class="dash-card dash-lift" href="{% url 'client_correction_list' %}?status=pending"><span>Waiting for approval</span><strong class="animate-number">{{ pending_corrections }}</strong><small>Correction requests</small></a>
+    </section>
 
-    <!-- Intelligence Grid -->
-    <div class="row g-4 mb-5">
-        <!-- Total Entities -->
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card-premium card-glow-primary">
-                <div class="icon-wrapper bg-primary-soft text-primary">
-                    <i class="ri-global-line"></i>
-                </div>
-                <div class="stat-label">Total Portfolio</div>
-                <div class="stat-value animate-number" data-target="{{ total_entities }}">0</div>
-                <div class="mt-3 small text-muted d-flex align-items-center gap-1">
-                    <i class="ri-arrow-right-up-line text-success"></i> <span class="text-success fw-bold">Active</span> system records
-                </div>
+    <section class="dash-section dash-reveal" id="approvals">
+        <div class="dash-head">
+            <div>
+                <h2>Waiting for approval <span class="waiting-count">{{ pending_corrections }}</span></h2>
+                <p>Oldest requests first, so nobody is left waiting.</p>
             </div>
+            <a href="{% url 'client_correction_list' %}?status=pending">See all <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
         </div>
-        <!-- Agencies -->
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card-premium">
-                <div class="icon-wrapper" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
-                    <i class="ri-building-2-line"></i>
-                </div>
-                <div class="stat-label">Agencies</div>
-                <div class="stat-value animate-number" data-target="{{ agencies_count }}">0</div>
-                <div class="mt-3 small text-muted">Verified partners</div>
-            </div>
-        </div>
-        <!-- TVET -->
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card-premium card-glow-success">
-                <div class="icon-wrapper bg-success-soft text-success">
-                    <i class="ri-graduation-cap-line"></i>
-                </div>
-                <div class="stat-label">TVET Institutions</div>
-                <div class="stat-value animate-number" data-target="{{ tvet_count }}">0</div>
-                <div class="mt-3 small text-muted">Technical training centers</div>
-            </div>
-        </div>
-        <!-- OSSCs -->
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card-premium">
-                <div class="icon-wrapper" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">
-                    <i class="ri-community-line"></i>
-                </div>
-                <div class="stat-label">OSSCs</div>
-                <div class="stat-value animate-number" data-target="{{ ossc_count }}">0</div>
-                <div class="mt-3 small text-muted">Service support centers</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4">
-        <!-- Recent Activity -->
-        <div class="col-lg-8">
-            <div class="activity-card h-100 border-0 shadow-sm glass-panel">
-                <div class="d-flex align-items-center justify-content-between mb-4">
-                    <h5 class="fw-800 mb-0"><i class="ri-history-line text-primary me-2"></i>Recent System Activity</h5>
-                </div>
-                {% if recent_entities %}
-                <div class="table-responsive">
-                    <table class="table modern-table mb-0">
-                        <thead>
-                            <tr>
-                                <th class="ps-0">Entity Name</th>
-                                <th>Category</th>
-                                <th class="text-end pe-0">Registered</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for entity in recent_entities %}
-                            <tr>
-                                <td class="ps-0">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="bg-light rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                                            <i class="{% if entity.entity_type == 'agency' %}ri-hotel-line{% elif entity.entity_type == 'tvet' %}ri-graduation-cap-line{% else %}ri-building-line{% endif %} text-primary fs-5"></i>
-                                        </div>
-                                        <span class="fw-700 text-main">{{ entity.name }}</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge {% if entity.entity_type == 'agency' %}bg-primary-soft text-primary{% elif entity.entity_type == 'tvet' %}bg-success-soft text-success{% else %}bg-info-soft text-info{% endif %} rounded-pill px-3">
-                                        {{ entity.get_entity_type_display }}
-                                    </span>
-                                </td>
-                                <td class="text-end pe-0 text-muted small">
-                                    {{ entity.created_at|date:"M d, Y" }}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <div class="text-center py-5">
-                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
-                        <i class="ri-inbox-line ri-2x text-muted"></i>
-                    </div>
-                    <h6 class="text-muted">No recent activity detected.</h6>
-                </div>
+        <div class="dash-card dash-list">
+            {% for req in waiting %}
+            <div class="dash-request">
+                <a class="dash-request-link" href="{% url 'client_correction_detail' req.pk %}">
+                    <span class="waiting-icon waiting-{{ req.correction_type }}" aria-hidden="true">
+                        <i class="{% if req.correction_type == 'name' %}ri-user-settings-line{% elif req.correction_type == 'dob' %}ri-calendar-event-line{% elif req.correction_type == 'sex' %}ri-genderless-line{% else %}ri-lock-unlock-line{% endif %}"></i>
+                    </span>
+                    <span class="waiting-text">
+                        <strong>{{ req.client_name|default:"Unnamed client" }}</strong>
+                        <small>#{{ req.request_id }} · {{ req.get_correction_type_display }} · by {{ req.agent.username }} · {{ req.age }} ago</small>
+                    </span>
+                </a>
+                {% if user.role == 'supervisor' %}
+                <form method="post" action="{% url 'client_correction_approve' req.pk %}" class="dash-decide" onsubmit="return confirm('Save your decision on request #{{ req.request_id }}? It is sent to Telegram.')">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="dashboard">
+                    <button type="submit" name="status" value="approved" class="dash-approve">Approve</button>
+                    <button type="submit" name="status" value="rejected" class="dash-reject">Reject</button>
+                </form>
                 {% endif %}
             </div>
+            {% empty %}
+            <p class="waiting-empty"><i class="ri-checkbox-circle-line" aria-hidden="true"></i> All caught up. Nothing is waiting.</p>
+            {% endfor %}
         </div>
+    </section>
 
-        <!-- Latest Announcements Timeline -->
-        <div class="col-lg-4">
-            <div class="card h-100 border-0 shadow-sm p-4 glass-panel">
-                <div class="activity-title mb-4">
-                    <i class="ri-notification-3-line me-2 text-primary"></i> Notifications Hub
-                </div>
-                {% if announcements %}
-                <div class="timeline">
-                    {% for ann in announcements %}
-                    <div class="timeline-item">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <h6 class="fw-800 mb-0">{{ ann.title }}</h6>
-                        </div>
-                        <p class="text-muted small mb-3">{{ ann.description|truncatewords:15 }}</p>
-                        <div class="d-flex align-items-center justify-content-between">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; font-size: 0.7rem; font-weight: bold;">
-                                    {{ ann.posted_by.username|slice:":1"|upper }}
-                                </div>
-                                <span class="text-secondary small fw-bold">{{ ann.posted_by.username }}</span>
-                            </div>
-                            <small class="badge bg-light text-muted">{{ ann.timestamp|timesince }} ago</small>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                <div class="text-center mt-4 pt-3 border-top">
-                    <a href="{% url 'announcement_list' %}" class="btn btn-sm btn-link text-decoration-none fw-bold">See All Announcements <i class="ri-arrow-right-line ms-1"></i></a>
-                </div>
-                {% else %}
-                <div class="text-center py-5">
-                    <i class="ri-notification-off-line ri-3x text-light mb-3"></i>
-                    <p class="text-muted">No active announcements.</p>
-                </div>
-                {% endif %}
+    <section class="dash-section dash-reveal">
+        <div class="dash-head">
+            <div>
+                <h2>Last 7 days</h2>
+                <p>{{ week_total }} correction request{{ week_total|pluralize }}, by day and by type.</p>
             </div>
         </div>
-    </div>
+        <div class="dash-split">
+            <div class="dash-card dash-chart">
+                {% for day in week_days %}
+                <div class="dash-column">
+                    <strong>{{ day.count }}</strong>
+                    <div class="dash-track"><div class="dash-bar" style="height: {{ day.percent }}%"></div></div>
+                    <span>{{ day.date|date:"D" }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="dash-card dash-types">
+                {% for type in week_types %}
+                <div>
+                    <p><span>{{ type.label }}</span><strong>{{ type.count }}</strong></p>
+                    <div class="dash-meter"><div style="width: {{ type.percent }}%"></div></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="dash-section dash-reveal">
+        <div class="dash-head"><h2>Quick actions</h2></div>
+        <div class="dash-quick">
+            <a class="dash-card dash-lift" href="{% url 'client_correction_create' %}"><i class="ri-edit-2-line" aria-hidden="true"></i><strong>New correction</strong><small>Fix a client's name, birth date or sex.</small></a>
+            <a class="dash-card dash-lift" href="{% url 'entity_create' %}?type=agency"><i class="ri-add-circle-line" aria-hidden="true"></i><strong>Add agency</strong><small>Register a new partner.</small></a>
+            <a class="dash-card dash-lift" href="{% url 'knowledge_list' %}"><i class="ri-book-open-line" aria-hidden="true"></i><strong>Knowledge</strong><small>Find an answer for a caller.</small></a>
+            <a class="dash-card dash-lift" href="{% url 'announcement_list' %}"><i class="ri-notification-3-line" aria-hidden="true"></i><strong>Updates</strong><small>Read the latest announcements.</small></a>
+        </div>
+    </section>
+
+    <section class="dash-columns dash-reveal">
+        <div class="dash-card">
+            <h2>Announcements</h2>
+            {% for ann in announcements|slice:":3" %}
+            <a class="dash-item" href="{% url 'announcement_list' %}"><strong>{{ ann.title }}</strong><small>{{ ann.description|truncatewords:12 }} · {{ ann.timestamp|timesince }} ago</small></a>
+            {% empty %}<p class="dash-none">No announcements yet.</p>{% endfor %}
+        </div>
+        <div class="dash-card">
+            <h2>Knowledge base</h2>
+            {% for entry in articles %}
+            <a class="dash-item" href="{% url 'knowledge_list' %}"><strong>{{ entry.question }}</strong><small>{{ entry.category }}</small></a>
+            {% empty %}<p class="dash-none">No articles yet.</p>{% endfor %}
+        </div>
+        <div class="dash-card">
+            <h2>Recently added</h2>
+            {% for entity in recent_entities %}
+            <a class="dash-item" href="{% url 'entity_list' %}?type={{ entity.entity_type }}"><strong>{{ entity.name }}</strong><small>{{ entity.get_entity_type_display }} · {{ entity.created_at|date:"M d, Y" }}</small></a>
+            {% empty %}<p class="dash-none">Nothing added yet.</p>{% endfor %}
+        </div>
+    </section>
 </div>
+{% endblock %}
 
 {% block extra_js %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // Advanced Number Animation
-        const counters = document.querySelectorAll('.animate-number');
-        counters.forEach(counter => {
-            const target = parseInt(counter.getAttribute('data-target'));
-            let current = 0;
-            const duration = 1500; // 1.5 seconds
-            const startTime = performance.now();
-
-            const updateCounter = (currentTime) => {
-                const elapsedTime = currentTime - startTime;
-                if (elapsedTime < duration) {
-                    current = Math.ceil((elapsedTime / duration) * target);
-                    counter.innerText = current;
-                    requestAnimationFrame(updateCounter);
-                } else {
-                    counter.innerText = target;
-                }
+    // Count the summary numbers up from zero; the real value is already in the page.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.animate-number').forEach((counter) => {
+            const target = parseInt(counter.textContent, 10);
+            const start = performance.now();
+            const step = (now) => {
+                const progress = Math.min(Math.max(now - start, 0) / 1500, 1);
+                counter.textContent = Math.round(progress * target);
+                if (progress < 1) requestAnimationFrame(step);
             };
-            requestAnimationFrame(updateCounter);
+            requestAnimationFrame(step);
         });
-    });
+    }
 </script>
-{% endblock %}
 {% endblock %}
